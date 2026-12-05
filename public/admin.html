@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Metro Mitra — Operator Dashboard (/admin)</title>
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+  <header class="admin-header">
+    <div>
+      <h1>Metro Mitra — Operator Dashboard <span class="badge badge-demo">Demo data</span></h1>
+      <p class="sub">Station Issue Heatmap, SLA Tracking, Weak Spots &amp; Weekly Gemini Insights</p>
+    </div>
+    <div class="header-actions">
+      <a href="/" class="btn btn-outline">← Rider App</a>
+      <button id="adminLogoutBtn" type="button" class="btn btn-outline hidden">Lock</button>
+    </div>
+  </header>
+
+  <main class="admin-main">
+    <!-- Login Gate -->
+    <section id="adminLoginCard" class="card login-card">
+      <h2>Operator Sign In</h2>
+      <p class="muted">Enter the operator password from <code>ADMIN_PASSWORD</code>.</p>
+      <form id="adminLoginForm" class="login-form">
+        <label for="adminPasswordInput" class="sr-only">Admin Password</label>
+        <input id="adminPasswordInput" type="password" class="input" placeholder="Operator password" required>
+        <button type="submit" class="btn btn-primary">Sign In</button>
+      </form>
+      <p id="adminLoginError" class="error-text hidden"></p>
+      <p class="muted" style="margin-top: 8px; font-size: 0.85rem;">Prototype note: if <code>ADMIN_PASSWORD</code> is not set in env, default dev password is <code>metromitra-admin</code>.</p>
+    </section>
+
+    <!-- Dashboard Content -->
+    <div id="adminDashboard" class="hidden">
+      <!-- Live SOS Alerts Panel -->
+      <section class="card" id="sosAdminSection" style="border-left: 5px solid #dc2626;">
+        <div class="card-head">
+          <h2>Live Rider SOS Alerts <span class="badge badge-high">SQLite Live</span></h2>
+          <span class="muted" style="font-size:0.84rem;">Auto-refreshes every 10s</span>
+        </div>
+        <div id="adminSosList">No SOS alerts recorded.</div>
+      </section>
+
+      <!-- KPI Row -->
+      <section id="kpiGrid" class="kpi-grid"></section>
+
+      <!-- Weekly Insight Panel -->
+      <section class="card">
+        <div class="card-head">
+          <h2>Weekly Operational Insight (Gemini)</h2>
+          <button id="generateInsightBtn" type="button" class="btn btn-primary">Generate weekly insight</button>
+        </div>
+        <div id="insightOutput" class="insight-box">Click "Generate weekly insight" to summarize top 5 problems and recommended fixes from stored reports.</div>
+      </section>
+
+      <!-- Heatmap + Categories -->
+      <div class="grid-2">
+        <section class="card">
+          <h2>Station Issue Heatmap / Ranked Counts</h2>
+          <div id="stationHeatmap"></div>
+        </section>
+
+        <section class="card">
+          <h2>Top Issue Categories</h2>
+          <div id="categoryBars"></div>
+        </section>
+      </div>
+
+      <!-- Weak Spots + High Severity Open -->
+      <div class="grid-2">
+        <section class="card">
+          <h2>Weak Spots Panel <span class="badge badge-demo">Mock crowding &amp; feeders</span></h2>
+          <div id="weakSpotsPanel"></div>
+        </section>
+
+        <section class="card">
+          <h2>Open High-Severity Items (4h SLA)</h2>
+          <div id="highSeverityList"></div>
+        </section>
+      </div>
+
+      <!-- Full Reports Table -->
+      <section class="card">
+        <div class="card-head">
+          <h2>All Rider Reports</h2>
+          <div class="filters">
+            <select id="filterStatus" class="input-sm" aria-label="Filter by status">
+              <option value="">All Statuses</option>
+              <option value="Open">Open</option>
+              <option value="In progress">In progress</option>
+              <option value="Resolved">Resolved</option>
+            </select>
+            <button id="refreshDashboardBtn" type="button" class="btn btn-outline">Refresh</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="reports-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Station</th>
+                <th>Category</th>
+                <th>Severity</th>
+                <th>Summary</th>
+                <th>Photo</th>
+                <th>SLA</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="reportsTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="/js/admin.js"></script>
+</body>
+</html>

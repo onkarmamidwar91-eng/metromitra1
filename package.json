@@ -1,0 +1,20 @@
+{
+  "name": "metro-mitra",
+  "version": "1.0.0",
+  "description": "Metro Mitra — Voice-first Pune Metro companion & unofficial metro driving simulation (hackathon prototype)",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "import-gtfs": "node server/scripts/importGtfs.js",
+    "test": "node tests/smoke.test.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "qrcode": "^1.5.4"
+  }
+}

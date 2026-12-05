@@ -6,5 +6,6 @@ data/metromitra.db*
 data/pmpml_gtfs.db*
 data/pmpml-gtfs/pmpml_gtfs_compat.zip
 data/pmpml-gtfs/shapes.txt
+data/pmpml-gtfs/stop_times.txt
 data/uploads/*
 !data/uploads/.gitkeep

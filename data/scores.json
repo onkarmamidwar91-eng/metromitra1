@@ -1,0 +1,13 @@
+{
+  "_meta": {
+    "isDemoData": true,
+    "notice": "Seeded demo leaderboard scores for Drive Your Pune Metro (unofficial fan-made simulation)."
+  },
+  "scores": [
+    { "id": "SCR-101", "nickname": "AaravP", "level": "Expert", "score": 960, "stationsStopped": 6, "createdAt": "2026-12-04T09:15:00.000Z" },
+    { "id": "SCR-102", "nickname": "SnehaM", "level": "Normal", "score": 890, "stationsStopped": 6, "createdAt": "2026-12-04T11:30:00.000Z" },
+    { "id": "SCR-103", "nickname": "RohanK", "level": "Normal", "score": 845, "stationsStopped": 6, "createdAt": "2026-12-04T14:20:00.000Z" },
+    { "id": "SCR-104", "nickname": "PriyaD", "level": "Easy", "score": 780, "stationsStopped": 6, "createdAt": "2026-12-04T16:10:00.000Z" },
+    { "id": "SCR-105", "nickname": "OmkarJ", "level": "Normal", "score": 730, "stationsStopped": 6, "createdAt": "2026-12-04T18:45:00.000Z" }
+  ]
+}

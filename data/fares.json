@@ -1,0 +1,53 @@
+{
+  "_meta": {
+    "isDemoData": false,
+    "notice": "Distance slabs aligned with published Pune Metro tariff structure (₹10–₹35+ by distance). Pass pricing & Line 3 estimates remain subject to official operator confirmation.",
+    "todo": "Verify exact station-pair matrix and Line 3 PPP fares against MahaMetro / PMRDA official fare table."
+  },
+  "currency": "INR",
+  "distance_slabs": [
+    { "max_km": 4, "single_fare": 10 },
+    { "max_km": 8, "single_fare": 20 },
+    { "max_km": 12, "single_fare": 25 },
+    { "max_km": 16, "single_fare": 30 },
+    { "max_km": 999, "single_fare": 35 }
+  ],
+  "return_multiplier": 1.9,
+  "passes": {
+    "daily_pass": {
+      "name": "One-Day Tourist / Unlimited Pass (Estimate)",
+      "price": 75,
+      "notes": "Estimated unlimited rides for 1 calendar day."
+    },
+    "monthly_pass": {
+      "name": "30-Day Commuter Pass (Estimate)",
+      "price": 1050,
+      "notes": "Estimated unlimited rides for 30 days."
+    }
+  },
+  "discounts": {
+    "smart_card_percent": 10,
+    "student_percent": 25,
+    "notes": "Published Pune Metro discounts: ~10% via One Pune NCMC / digital QR and up to 25% student pass discount with valid ID."
+  },
+  "pair_overrides": {
+    "civil-court__shivajinagar": 10,
+    "shivajinagar__civil-court": 10,
+    "civil-court__pmc": 10,
+    "pmc__civil-court": 10,
+    "civil-court__deccan-gymkhana": 15,
+    "deccan-gymkhana__civil-court": 15,
+    "civil-court__swargate": 15,
+    "swargate__civil-court": 15,
+    "vanaz__civil-court": 20,
+    "civil-court__vanaz": 20,
+    "civil-court__ramwadi": 25,
+    "ramwadi__civil-court": 25,
+    "civil-court__maan": 35,
+    "maan__civil-court": 35,
+    "civil-court__hinjewadi-phase-1": 35,
+    "hinjewadi-phase-1__civil-court": 35,
+    "pcmc__civil-court": 30,
+    "civil-court__pcmc": 30
+  }
+}

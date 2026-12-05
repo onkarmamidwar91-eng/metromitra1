@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <title>Metro Mitra — Pune Metro Voice Companion</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="text-size-md">
+  <div class="app-shell">
+    <!-- Sticky Header -->
+    <header class="app-header" role="banner">
+      <div class="header-top">
+        <div class="brand">
+          <span class="brand-icon" aria-hidden="true">M</span>
+          <div>
+            <h1 class="brand-title" data-i18n="brandTitle">Metro Mitra</h1>
+            <p class="brand-subtitle">Pune Metro Companion <span class="badge badge-live">Live GPS &amp; DB</span></p>
+          </div>
+        </div>
+        <div class="header-controls">
+          <div id="metroMasterBadge" class="badge badge-gold hidden" aria-label="Metro Master Badge earned">
+            ★ Metro Master
+          </div>
+          <button id="textSizeBtn" class="icon-btn" type="button" aria-label="Change text size" title="Adjust text size">A+</button>
+        </div>
+      </div>
+
+      <div class="header-bar">
+        <div class="lang-picker" role="group" aria-label="Select language">
+          <button type="button" class="lang-btn active" data-lang="en-IN" aria-pressed="true">English</button>
+          <button type="button" class="lang-btn" data-lang="hi-IN" aria-pressed="false">हिन्दी</button>
+          <button type="button" class="lang-btn" data-lang="mr-IN" aria-pressed="false">मराठी</button>
+        </div>
+
+        <label class="demo-toggle" for="demoModeToggle">
+          <input type="checkbox" id="demoModeToggle" checked>
+          <span data-i18n="demoModeLabel">Demo mode</span>
+        </label>
+      </div>
+    </header>
+
+    <!-- Spoken / Assistant Feedback Strip -->
+    <section id="speechOutputCard" class="speech-card hidden" aria-live="polite">
+      <div class="speech-card-head">
+        <span class="speech-label" id="speechHeardLabel" data-i18n="speechLabel">Spoken response</span>
+        <div class="speech-actions">
+          <button id="replaySpeechBtn" type="button" class="btn btn-sm btn-outline" data-i18n="replayBtn" aria-label="Replay spoken message">Replay</button>
+          <button id="stopSpeechBtn" type="button" class="btn btn-sm btn-danger-outline" data-i18n="stopBtn" aria-label="Stop speaking">Stop</button>
+        </div>
+      </div>
+      <p id="recognizedTranscriptLine" class="transcript-line hidden"></p>
+      <p id="spokenTextDisplay" class="spoken-text"></p>
+    </section>
+
+    <!-- Main View Container -->
+    <main id="mainContent" class="main-content" role="main">
+      <!-- HOME VIEW -->
+      <section id="view-home" class="view active" aria-labelledby="homeHeading">
+        <h2 id="homeHeading" class="sr-only">Home</h2>
+
+        <div class="hero-voice-card">
+          <p class="hero-prompt" id="heroPromptText" data-i18n="heroPrompt">Tap the mic and speak in English, हिन्दी, or मराठी</p>
+          <button id="homeMicBtn" type="button" class="big-mic-btn" aria-label="Tap to speak your metro request">
+            <span class="mic-ring" aria-hidden="true"></span>
+            <span class="mic-svg" aria-hidden="true">🎤</span>
+            <span class="mic-btn-label" id="micBtnLabel" data-i18n="tapToSpeak">Tap to Speak</span>
+          </button>
+          <p id="micSupportNote" class="helper-note"></p>
+
+          <form id="homeTextForm" class="fallback-form" autocomplete="off">
+            <label for="homeTextInput" class="sr-only">Type your metro request</label>
+            <input id="homeTextInput" type="text" class="input-lg" maxlength="300" data-i18n-placeholder="homePlaceholder" placeholder="Or type: Two tickets Civil Court to Maan">
+            <button type="submit" class="btn btn-primary" data-i18n="goBtn">Go</button>
+          </form>
+
+          <div id="homeDemoChips" class="demo-chips-wrap">
+            <span class="chips-label">Demo chips (tap to try):</span>
+            <div class="chips-row">
+              <button type="button" class="chip" data-action="book" data-text="Two tickets Civil Court to Maan">Two tickets Civil Court to Maan</button>
+              <button type="button" class="chip" data-action="book" data-lang="mr-IN" data-text="सिव्हिल कोर्ट ते माण दोन तिकीट">सिव्हिल कोर्ट ते माण दोन तिकीट (MR)</button>
+              <button type="button" class="chip" data-action="ask" data-text="Where is the lift at Civil Court?">Where is the lift at Civil Court?</button>
+              <button type="button" class="chip" data-action="feeder" data-text="How do I get from Civil Court station to Shivajinagar bus stand?">Civil Court to Shivajinagar bus stand?</button>
+              <button type="button" class="chip" data-action="fare" data-text="I travel Civil Court to Maan, 5 days a week">Civil Court to Maan, 5 days/week</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card gps-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <div>
+              <strong data-i18n="nearestTitle">Nearest Pune Metro Station</strong>
+              <p class="helper-note" style="margin:2px 0 0;">Uses your real GPS location &amp; official station coordinates.</p>
+            </div>
+            <button id="findNearestBtn" type="button" class="btn btn-primary btn-sm" data-i18n="nearestBtn">📍 Find Nearest (GPS)</button>
+          </div>
+          <div id="nearestStationResult" class="hidden" style="margin-top:10px;"></div>
+        </div>
+
+        <!-- Quick Action Tiles -->
+        <div class="tiles-grid" role="navigation" aria-label="Quick actions">
+          <button type="button" class="tile-btn tile-primary" data-nav="book">
+            <span class="tile-icon" aria-hidden="true">🎫</span>
+            <span class="tile-title" data-i18n="tileBookTitle">Book Ticket</span>
+            <span class="tile-sub" data-i18n="tileBookSub">Pricing up to Payment Step</span>
+          </button>
+
+          <button type="button" class="tile-btn" data-nav="fares">
+            <span class="tile-icon" aria-hidden="true">₹</span>
+            <span class="tile-title" data-i18n="tileFaresTitle">Fares &amp; Pass</span>
+            <span class="tile-sub" data-i18n="tileFaresSub">Smart Pass Advisor</span>
+          </button>
+
+          <button type="button" class="tile-btn" data-nav="feeders">
+            <span class="tile-icon" aria-hidden="true">🚌</span>
+            <span class="tile-title" data-i18n="tileFeedersTitle">Last Mile</span>
+            <span class="tile-sub" data-i18n="tileFeedersSub">Bus, Auto &amp; E-Bike</span>
+          </button>
+
+          <button type="button" class="tile-btn" data-nav="journey">
+            <span class="tile-icon" aria-hidden="true">🧭</span>
+            <span class="tile-title" data-i18n="tileJourneyTitle">Station Help</span>
+            <span class="tile-sub" data-i18n="tileJourneySub">All-Mode Planner &amp; Map</span>
+          </button>
+
+          <button type="button" class="tile-btn" data-nav="report">
+            <span class="tile-icon" aria-hidden="true">📷</span>
+            <span class="tile-title" data-i18n="tileReportTitle">Report Issue</span>
+            <span class="tile-sub" data-i18n="tileReportSub">Photo / Voice + Track</span>
+          </button>
+
+          <button type="button" class="tile-btn tile-sos" data-nav="safety">
+            <span class="tile-icon" aria-hidden="true">🆘</span>
+            <span class="tile-title" data-i18n="tileSosTitle">SOS Safety</span>
+            <span class="tile-sub" data-i18n="tileSosSub">Helplines &amp; Share</span>
+          </button>
+
+          <button type="button" class="tile-btn tile-game tile-wide" data-nav="game">
+            <span class="tile-icon" aria-hidden="true">🚆</span>
+            <span class="tile-title" data-i18n="tileGameTitle">Drive Your Pune Metro</span>
+            <span class="tile-sub" data-i18n="tileGameSub">Playable 2D Metro Game • Unofficial Fan Simulation</span>
+          </button>
+        </div>
+
+        <footer class="app-footer">
+          <p><strong>Honesty Notice:</strong> Real SQLite storage, uploaded photos, GPS nearest-station detection, live trip sharing, and published Pune Metro station/fare slabs are active. QR ticketing &amp; control-room SOS remain simulations until connected to official MahaMetro / NPCI APIs.</p>
+          <p><a href="/admin" class="footer-link">Operator Dashboard (/admin)</a></p>
+        </footer>
+      </section>
+
+      <!-- BOOK TICKET VIEW -->
+      <section id="view-book" class="view" aria-labelledby="bookHeading">
+        <div class="view-head">
+          <button type="button" class="back-btn" data-nav="home">← Home</button>
+          <h2 id="bookHeading" data-i18n="bookHeading">Voice Ticket Booking</h2>
+        </div>
+
+        <div class="card">
+          <div class="voice-inline-row">
+            <button id="bookMicBtn" type="button" class="btn btn-primary btn-lg" data-i18n="bookSpeakBtn">🎤 Speak Booking</button>
+            <button id="bookResetBtn" type="button" class="btn btn-outline">Reset</button>
+          </div>
+
+          <form id="bookTextForm" class="fallback-form" autocomplete="off">
+            <label for="bookTextInput" class="sr-only">Type booking request</label>
+            <input id="bookTextInput" type="text" class="input-lg" maxlength="300" placeholder="e.g., 2 return tickets Civil Court to Maan">
+            <button type="submit" class="btn btn-primary">Extract</button>
+          </form>
+
+          <div id="bookDemoChips" class="chips-row">
+            <button type="button" class="chip book-chip" data-text="Two tickets Civil Court to Maan">2 tickets Civil Court → Maan</button>
+            <button type="button" class="chip book-chip" data-text="सिव्हिल कोर्ट ते शिवाजीनगर एक तिकीट">सिव्हिल कोर्ट → शिवाजीनगर (MR)</button>
+            <button type="button" class="chip book-chip" data-text="One return ticket Vanaz to Hinjewadi Phase 1">Return Vanaz → Hinjewadi</button>
+          </div>
+        </div>
+
+        <!-- Follow-up question or pricing summary -->
+        <div id="bookingDraftCard" class="card hidden">
+          <h3>Ticket Pricing Summary</h3>
+          <div id="bookingFollowUpBox" class="alert-box hidden"></div>
+          <div id="bookingSummaryDetails" class="summary-grid hidden"></div>
+          <div id="bookingConfirmActions" class="action-row hidden">
+            <button id="listenConfirmBtn" type="button" class="btn btn-outline">🎤 Say "Yes / होय / हाँ"</button>
+            <button id="confirmBookingBtn" type="button" class="btn btn-primary btn-lg">Proceed to Payment Step</button>
+          </div>
+        </div>
+
+        <!-- Payment Step (stops here — payment will not happen) -->
+        <div id="mockUpiCard" class="card upi-card hidden">
+          <div class="upi-header">
+            <span class="upi-logo">Payment Step (Checkout)</span>
+            <span class="badge badge-demo">PAYMENT DISABLED</span>
+          </div>
+          <p id="upiAmountText" class="upi-amount"></p>
+          <p id="upiBreakdownText" class="helper-note"></p>
+          <div class="alert-box alert-warning" style="margin: 10px 0;">
+            <strong>Payment will not happen:</strong> Booking proceeds up to this payment screen with exact ticket pricing. No money is charged and no live payment gateway is triggered.
+          </div>
+          <div class="action-row">
+            <button type="button" class="btn btn-outline" disabled>UPI / Card / NetBanking (Paused)</button>
+            <button id="upiCancelBtn" type="button" class="btn btn-outline">Change Trip</button>
+          </div>
+        </div>
+
+        <!-- Active Generated QR Ticket -->
+        <div id="activeTicketCard" class="card ticket-card hidden"></div>
+
+        <!-- My Tickets List -->
+        <div class="card">
+          <h3>My Tickets (This Session)</h3>
+          <div id="myTicketsList" class="tickets-list">
+            <p class="helper-note">No demo tickets booked yet in this session.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- FARES & PASS ADVISOR VIEW -->
+      <section id="view-fares" class="view" aria-labelledby="faresHeading">
+        <div class="view-head">
+          <button type="button" class="back-btn" data-nav="home">← Home</button>
+          <h2 id="faresHeading" data-i18n="faresHeading">Smart Fare &amp; Pass Advisor</h2>
+        </div>
+
+        <div class="card">
+          <h3>Ask Pass Advisor</h3>
+          <div class="voice-inline-row">
+            <button id="fareMicBtn" type="button" class="btn btn-primary" data-i18n="fareSpeakBtn">🎤 Speak Commute</button>
+          </div>
+          <form id="fareAdvisorForm" class="fallback-form" autocomplete="off">
+            <label for="fareQueryInput" class="sr-only">Ask about fares or passes</label>
+            <input id="fareQueryInput" type="text" class="input-lg" maxlength="300" placeholder="I travel Civil Court to Maan, 5 days a week">
+            <button type="submit" class="btn btn-primary">Advise</button>
+          </form>
+          <div id="fareDemoChips" class="chips-row">
+            <button type="button" class="chip fare-chip" data-text="I travel Civil Court to Maan, 5 days a week">Civil Court to Maan, 5 days/week</button>
+            <button type="button" class="chip fare-chip" data-text="I am a student travelling Vanaz to University Chowk 6 days a week">Student: Vanaz to University, 6 days</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Quick Fare Calculator</h3>
+          <div class="form-grid-2">
+            <div>
+              <label for="calcFromSelect">From station</label>
+              <select id="calcFromSelect" class="input-lg station-select"></select>
+            </div>
+            <div>
+              <label for="calcToSelect">To station</label>
+              <select id="calcToSelect" class="input-lg station-select"></select>
+            </div>
+            <div>
+              <label for="calcDaysInput">Days / week</label>
+              <input id="calcDaysInput" type="number" min="1" max="7" value="5" class="input-lg">
+            </div>
+            <div class="checkbox-align">
+              <label class="checkbox-label">
+                <input type="checkbox" id="calcStudentCheck"> Student discount (30% mock)
+              </label>
+            </div>
+          </div>
+          <button id="calcCompareBtn" type="button" class="btn btn-primary btn-block">Compare Tickets vs Passes</button>
+          <p class="helper-note">TODO: Mock fare table — verify against official Pune Metro tariff chart.</p>
+        </div>
+
+        <div id="fareResultCard" class="card hidden"></div>
+      </section>
+
+      <!-- FEEDER & LAST-MILE VIEW -->
+      <section id="view-feeders" class="view" aria-labelledby="feedersHeading">
+        <div class="view-head">
+          <button type="button" class="back-btn" data-nav="home">← Home</button>
+          <h2 id="feedersHeading" data-i18n="feedersHeading">Feeder &amp; Last-Mile Planner</h2>
+        </div>
+
+        <div class="card">
+          <label for="feederStationSelect">Select Station</label>
+          <div class="inline-select-row">
+            <select id="feederStationSelect" class="input-lg station-select"></select>
+            <button id="loadFeedersBtn" type="button" class="btn btn-primary">Show</button>
+          </div>
+
+          <div class="voice-inline-row" style="margin-top: 12px;">
+            <button id="feederMicBtn" type="button" class="btn btn-outline">🎤 Ask Last-Mile</button>
+          </div>
+          <form id="feederAskForm" class="fallback-form" autocomplete="off">
+            <label for="feederAskInput" class="sr-only">Ask last mile question</label>
+            <input id="feederAskInput" type="text" class="input-lg" maxlength="300" placeholder="How do I get from Civil Court station to Shivajinagar bus stand?">
+            <button type="submit" class="btn btn-primary">Ask</button>
+          </form>
+          <div id="feederDemoChips" class="chips-row">
+            <button type="button" class="chip feeder-chip" data-text="How do I get from Civil Court station to Shivajinagar bus stand?">Civil Court → Shivajinagar bus stand?</button>
+            <button type="button" class="chip feeder-chip" data-text="How do I get last mile from Maan station?">Last mile at Maan station?</button>
+          </div>
+        </div>
+
+        <div id="feederAnswerBox" class="card hidden"></div>
+        <div id="feederOptionsList" class="stack-list"></div>
+      </section>
+
+      <!-- JOURNEY PLANNER & STATION HELP VIEW -->
+      <section id="view-journey" class="view" aria-labelledby="journeyHeading">
+        <div class="view-head">
+          <button type="button" class="back-btn" data-nav="home">← Home</button>
+          <h2 id="journeyHeading" data-i18n="journeyHeading">Journey Planner &amp; Station Help</h2>
+        </div>
+
+        <div class="card">
+          <h3>Pune Metro Network Map</h3>
+          <p class="helper-note">Interactive map of Pune Metro stations (Purple, Aqua &amp; Line 3) and your GPS position.</p>
+          <div id="metroMap" class="metro-map"></div>
+        </div>
+
+        <div class="card">
+          <h3>All-Mode Fare, Time &amp; Availability Planner <span class="badge badge-live">Google Maps + GTFS</span></h3>
+          <p class="helper-note">Plan from <strong>anywhere to anywhere</strong> (any landmark, area, airport, or station). Compares <strong>Pune Metro</strong>, <strong>PMPML Bus</strong>, <strong>Auto-Rickshaw</strong>, and <strong>Cab</strong> by time &amp; availability.</p>
+          <datalist id="punePlaceSuggestions"></datalist>
+          <div class="form-grid-2">
+            <div>
+              <label for="mmFromInput">From (Any place or station)</label>
+              <input id="mmFromInput" list="punePlaceSuggestions" class="input-lg" value="Civil Court" placeholder="e.g., Kothrud, FC Road, Civil Court">
+            </div>
+            <div>
+              <label for="mmToInput">To (Any place or station)</label>
+              <input id="mmToInput" list="punePlaceSuggestions" class="input-lg" value="Maan" placeholder="e.g., Pune Airport, Magarpatta, Maan">
+            </div>
+            <div>
+              <label for="mmTimeInput">Departure Time</label>
+              <input id="mmTimeInput" type="time" class="input-lg">
+            </div>
+            <div class="checkbox-align">
+              <button id="mmUseGpsBtn" type="button" class="btn btn-outline btn-block">📍 Use My GPS as From</button>
+            </div>
+          </div>
+          <button id="planMultimodalBtn" type="button" class="btn btn-success btn-block">Compare Metro, Bus, Auto &amp; Cab</button>
+          <div id="multimodalResult" class="hidden" style="margin-top: 12px;"></div>
+        </div>
+
+        <div class="card">
+          <h3>Door-to-Door Plan</h3>
+          <div class="form-grid-2">
+            <div>
+              <label for="jpFromSelect">Start station</label>
+              <select id="jpFromSelect" class="input-lg station-select"></select>
+            </div>
+            <div>
+              <label for="jpToSelect">Destination station</label>
+              <select id="jpToSelect" class="input-lg station-select"></select>
+            </div>
+          </div>
+          <button id="buildDoorPlanBtn" type="button" class="btn btn-primary btn-block">Build Door-to-Door Plan</button>
+          <div id="doorPlanResult" class="hidden" style="margin-top: 12px;"></div>
+        </div>
+
+        <div class="card">
+          <h3>Station Facilities Q&amp;A</h3>
+          <div class="voice-inline-row">
+            <button id="helpMicBtn" type="button" class="btn btn-primary">🎤 Ask About Station</button>
+          </div>
+          <form id="helpAskForm" class="fallback-form" autocomplete="off">
+            <label for="helpAskInput" class="sr-only">Ask about lifts, toilets, exits, platforms</label>
+            <input id="helpAskInput" type="text" class="input-lg" maxlength="300" placeholder="Where is the lift at Civil Court?">
+            <button type="submit" class="btn btn-primary">Ask</button>
+          </form>
+          <div id="helpDemoChips" class="chips-row">
+            <button type="button" class="chip help-chip" data-text="Where is the lift at Civil Court?">Lift at Civil Court?</button>
+            <button type="button" class="chip help-chip" data-text="Where are the toilets at Shivajinagar?">Toilets at Shivajinagar?</button>
+            <button type="button" class="chip help-chip" data-text="Which exit goes to Hinjewadi IT park at Hinjewadi Phase 1?">Exits at Hinjewadi Phase 1?</button>
+          </div>
+          <div id="helpAnswerBox" class="alert-box hidden" style="margin-top: 12px;"></div>
+        </div>
+
+        <div class="card">
+          <h3>First-Timer Mode (Spoken Walkthrough)</h3>
+          <p class="helper-note">Step-by-step voice guide for first-time metro riders.</p>
+          <div class="action-row">
+            <button id="firstTimerPlayBtn" type="button" class="btn btn-success">▶ Play Spoken Walkthrough</button>
+            <button id="firstTimerNextBtn" type="button" class="btn btn-outline">Next Step</button>
+          </div>
+          <ol id="firstTimerSteps" class="walkthrough-list"></ol>
+        </div>
+      </section>
+
+      <!-- ISSUE REPORTING VIEW -->
+      <section id="view-report" class="view" aria-labelledby="reportHeading">
+        <div class="view-head">
+          <button type="button" class="back-btn" data-nav="home">← Home</button>
+          <h2 id="reportHeading">Report Station Issue <span class="badge badge-demo">Demo data</span></h2>
+        </div>
+
+        <div class="card">
+          <h3>1. Describe or Upload Photo</h3>
+          <label for="reportStationHint">Station (optional — AI can detect)</label>
+          <select id="reportStationHint" class="input-lg station-select"></select>
+
+          <div class="voice-inline-row" style="margin-top: 12px;">
+            <button id="reportMicBtn" type="button" class="btn btn-primary">🎤 Speak Problem</button>
+          </div>
+
+          <label for="reportDescInput" style="margin-top: 8px; display:block;">Problem description</label>
+          <textarea id="reportDescInput" rows="3" class="input-lg" maxlength="500" placeholder="e.g., Escalator near Gate B at Civil Court is out of order"></textarea>
+
+          <label for="reportPhotoInput" style="margin-top: 10px; display:block;">Photo upload (optional, max 4 MB)</label>
+          <input id="reportPhotoInput" type="file" accept="image/jpeg,image/png,image/webp" class="input-file">
+          <div id="reportPhotoPreviewWrap" class="photo-preview hidden">
+            <img id="reportPhotoPreview" alt="Uploaded issue preview">
+            <button id="clearPhotoBtn" type="button" class="btn btn-sm btn-outline">Remove photo</button>
+          </div>
+
+          <div class="chips-row" id="reportDemoChips">
+            <button type="button" class="chip report-chip" data-text="Escalator near Gate B at Civil Court is broken and stopped moving">Sample: Broken Escalator</button>
+            <button type="button" class="chip report-chip" data-text="Platform 2 at Hinjewadi Phase 1 is very overcrowded">Sample: Overcrowding</button>
+          </div>
+
+          <button id="classifyIssueBtn" type="button" class="btn btn-primary btn-block" style="margin-top: 12px;">Analyze &amp; Review Issue</button>
+        </div>
+
+        <div id="reportReviewCard" class="card hidden">
+          <h3>2. Confirm Classified Details</h3>
+          <div class="form-grid-2">
+            <div>
+              <label for="confirmReportStation">Station</label>
+              <select id="confirmReportStation" class="input-lg station-select"></select>
+            </div>
+            <div>
+              <label for="confirmReportCategory">Category</label>
+              <select id="confirmReportCategory" class="input-lg">
+                <option>Broken bench</option>
+                <option>Dirty platform</option>
+                <option>Escalator or lift out of order</option>
+                <option>Staff behaviour</option>
+                <option>Overcrowding</option>
+              </select>
+            </div>
+            <div>
+              <label for="confirmReportSeverity">Severity</label>
+              <select id="confirmReportSeverity" class="input-lg">
+                <option value="low">Low (72h SLA)</option>
+                <option value="medium">Medium (24h SLA)</option>
+                <option value="high">High (4h SLA)</option>
+              </select>
+            </div>
+          </div>
+          <label for="confirmReportSummary" style="margin-top:8px; display:block;">One-line summary</label>
+          <input id="confirmReportSummary" type="text" class="input-lg" maxlength="200">
+          <button id="submitReportBtn" type="button" class="btn btn-success btn-block" style="margin-top: 12px;">Submit Report</button>
+        </div>
+
+        <div id="reportSubmittedCard" class="card alert-success hidden"></div>
+
+        <div class="card">
+          <h3>Track Report Status</h3>
+          <form id="trackReportForm" class="fallback-form" autocomplete="off">
+            <label for="trackReportIdInput" class="sr-only">Enter Report ID</label>
+            <input id="trackReportIdInput" type="text" class="input-lg" maxlength="24" placeholder="Enter Report ID (e.g., MM-1001)">
+            <button type="submit" class="btn btn-primary">Check</button>
+          </form>
+          <div id="trackReportResult" class="hidden" style="margin-top: 10px;"></div>
+        </div>
+      </section>
+
+      <!-- SAFETY & SOS VIEW -->
+      <section id="view-safety" class="view" aria-labelledby="safetyHeading">
+        <div class="view-head">
+          <button type="button" class="back-btn" data-nav="home">← Home</button>
+          <h2 id="safetyHeading">Safety &amp; SOS <span class="badge badge-demo">Prototype</span></h2>
+        </div>
+
+        <div class="card alert-warning">
+          <strong>Prototype Notice:</strong> This SOS panel demonstrates how Metro Mitra would connect riders to official Pune Metro station control rooms. In a real emergency, dial 112 directly.
+        </div>
+
+        <div class="card">
+          <button id="sosAlertBtn" type="button" class="sos-big-btn">🆘 SEND PROTOTYPE SOS TO STATION CONTROL</button>
+          <div id="sosConfirmationBox" class="alert-box hidden" style="margin-top: 12px;"></div>
+        </div>
+
+        <div class="card">
+          <h3>Emergency Contacts</h3>
+          <ul class="emergency-list">
+            <li><span>National Emergency</span> <a href="tel:112" class="btn btn-sm btn-danger-outline">Call 112</a></li>
+            <li><span>Police Helpline</span> <a href="tel:100" class="btn btn-sm btn-outline">Call 100</a></li>
+            <li><span>Women Helpline</span> <a href="tel:1091" class="btn btn-sm btn-outline">Call 1091</a></li>
+            <li><span>Station Control (Mock Demo)</span> <span class="badge badge-demo">1800-000-DEMO</span></li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>Share Live Journey (Real Tracking Link)</h3>
+          <p class="helper-note">Creates a persistent live-tracking session in SQLite and updates with your GPS location.</p>
+          <div class="form-grid-2">
+            <div>
+              <label for="shareFromSelect">From</label>
+              <select id="shareFromSelect" class="input-lg station-select"></select>
+            </div>
+            <div>
+              <label for="shareToSelect">To</label>
+              <select id="shareToSelect" class="input-lg station-select"></select>
+            </div>
+          </div>
+          <button id="generateShareLinkBtn" type="button" class="btn btn-primary btn-block">Start &amp; Share Live Journey</button>
+          <div id="shareLinkWrap" class="hidden" style="margin-top: 10px;">
+            <input id="shareLinkInput" type="text" class="input-lg" readonly aria-label="Shareable live journey link">
+            <div class="action-row" style="margin-top:8px;">
+              <button id="copyShareLinkBtn" type="button" class="btn btn-outline">Copy Link</button>
+              <a id="whatsappShareBtn" href="#" target="_blank" rel="noopener" class="btn btn-success">WhatsApp</a>
+              <button id="nativeShareBtn" type="button" class="btn btn-primary">Share / SMS</button>
+              <button id="endJourneyShareBtn" type="button" class="btn btn-danger-outline">End Trip</button>
+            </div>
+            <p id="liveGpsShareStatus" class="helper-note"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- LIVE JOURNEY TRACKER VIEW (opened via /?track=TOKEN) -->
+      <section id="view-track" class="view" aria-labelledby="trackHeading">
+        <div class="view-head">
+          <button type="button" class="back-btn" data-nav="home">← Home</button>
+          <h2 id="trackHeading">Live Journey Tracker <span class="badge badge-live">Live DB</span></h2>
+        </div>
+        <div id="liveTrackerCard" class="card">Loading live journey...</div>
+      </section>
+
+      <!-- GAME VIEW: DRIVE YOUR PUNE METRO -->
+      <section id="view-game" class="view" aria-labelledby="gameHeading">
+        <div class="view-head">
+          <button type="button" class="back-btn" data-nav="home" id="gameExitHomeBtn">← Home</button>
+          <h2 id="gameHeading">Drive Your Pune Metro <span class="badge badge-demo">Unofficial Simulation</span></h2>
+        </div>
+
+        <div class="card game-setup-card" id="gameSetupCard">
+          <p class="helper-note"><strong>Unofficial Fan-Made Simulation:</strong> Not affiliated with Pune Metro. Stop precisely inside the green zone at each station, open doors for passengers, and follow speed limits!</p>
+
+          <label for="gameLevelSelect">Select Difficulty</label>
+          <select id="gameLevelSelect" class="input-lg">
+            <option value="Easy">Easy (Long stopping zones, no random events)</option>
+            <option value="Normal" selected>Normal (Standard zones + caution &amp; rush events)</option>
+            <option value="Expert">Expert (Short zones + Red Signal, Caution &amp; Rush)</option>
+          </select>
+
+          <div class="action-row" style="margin-top: 12px;">
+            <button id="startGameBtn" type="button" class="btn btn-success btn-lg">▶ Start Driving</button>
+            <button id="gameVoiceToggleBtn" type="button" class="btn btn-outline" aria-pressed="false">🎤 Voice Commands: OFF</button>
+          </div>
+        </div>
+
+        <!-- Active Game Arena -->
+        <div id="gameArenaCard" class="card game-arena-card hidden">
+          <div class="game-hud" role="status" aria-live="off">
+            <div class="hud-item"><span>Speed</span><strong id="hudSpeed">0 km/h</strong></div>
+            <div class="hud-item"><span>Limit</span><strong id="hudLimit">60 km/h</strong></div>
+            <div class="hud-item"><span>Next</span><strong id="hudNextStation">Vanaz</strong></div>
+            <div class="hud-item"><span>Timer</span><strong id="hudTimer">0s</strong></div>
+            <div class="hud-item"><span>Score</span><strong id="hudScore">0</strong></div>
+          </div>
+
+          <div id="gameEventBanner" class="game-event-banner hidden" role="alert"></div>
+
+          <canvas id="metroGameCanvas" width="760" height="300" aria-label="Drive Your Pune Metro 2D simulation canvas"></canvas>
+
+          <div id="gameFactCard" class="did-you-know hidden"></div>
+
+          <div class="game-controls">
+            <button id="btnBrake" type="button" class="game-ctrl-btn ctrl-brake" aria-label="Brake train">🛑 BRAKE</button>
+            <button id="btnDoors" type="button" class="game-ctrl-btn ctrl-doors" disabled aria-label="Open or close train doors">🚪 OPEN DOORS</button>
+            <button id="btnAccel" type="button" class="game-ctrl-btn ctrl-accel" aria-label="Accelerate train">⚡ ACCELERATE</button>
+          </div>
+
+          <div class="game-utility-row">
+            <span class="helper-note">Keys: ← Brake, → Accelerate, Space Doors</span>
+            <div>
+              <button id="gamePauseBtn" type="button" class="btn btn-sm btn-outline">Pause</button>
+              <button id="gameQuitBtn" type="button" class="btn btn-sm btn-danger-outline">Quit</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- End-of-Ride Summary -->
+        <div id="gameEndCard" class="card hidden"></div>
+
+        <!-- Leaderboard -->
+        <div class="card">
+          <h3>Top 10 Drivers Leaderboard <span class="badge badge-demo">Demo</span></h3>
+          <div id="gameLeaderboardList">Loading leaderboard...</div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Sticky Bottom Navigation -->
+    <nav class="bottom-nav" aria-label="Primary navigation">
+      <button type="button" class="nav-item active" data-nav="home">
+        <span aria-hidden="true">🏠</span><span data-i18n="navHome">Home</span>
+      </button>
+      <button type="button" class="nav-item" data-nav="book">
+        <span aria-hidden="true">🎫</span><span data-i18n="navBook">Book</span>
+      </button>
+      <button type="button" class="nav-item" data-nav="journey">
+        <span aria-hidden="true">🧭</span><span data-i18n="navHelp">Help</span>
+      </button>
+      <button type="button" class="nav-item" data-nav="report">
+        <span aria-hidden="true">📷</span><span data-i18n="navReport">Report</span>
+      </button>
+      <button type="button" class="nav-item" data-nav="game">
+        <span aria-hidden="true">🚆</span><span data-i18n="navGame">Game</span>
+      </button>
+    </nav>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="/js/i18n.js"></script>
+  <script src="/js/speech.js"></script>
+  <script src="/js/booking.js"></script>
+  <script src="/js/fares.js"></script>
+  <script src="/js/feeders.js"></script>
+  <script src="/js/journey.js"></script>
+  <script src="/js/report.js"></script>
+  <script src="/js/safety.js"></script>
+  <script src="/js/game.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
