@@ -1,0 +1,10 @@
+node_modules/
+.env
+.DS_Store
+*.log
+data/metromitra.db*
+data/pmpml_gtfs.db*
+data/pmpml-gtfs/pmpml_gtfs_compat.zip
+data/pmpml-gtfs/shapes.txt
+data/uploads/*
+!data/uploads/.gitkeep
